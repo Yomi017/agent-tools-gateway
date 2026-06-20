@@ -23,6 +23,9 @@ state. Use them only after the operator confirms the exact target and action.
 The preferred typing mode is clipboard paste, which is more reliable for Chinese
 and long text than synthetic per-key input.
 
+For the planned faster Agent control flow based on UI Automation, selectors,
+and batched actions, see [AGENT_CONTROL_RESEARCH.md](AGENT_CONTROL_RESEARCH.md).
+
 ## Install and Run in the VM
 
 Copy the `bridge` directory into the VM, for example through the shared
@@ -76,6 +79,47 @@ Background logs are written to:
 
 ```text
 %LOCALAPPDATA%\WinDesktopBridge\bridge.log
+```
+
+## Host ToolHub Helper
+
+After the VM bridge is running, start or repair the host ToolHub backend from
+WSL with:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh
+```
+
+If the VM IP changed and auto-detection misses it, pass the IP explicitly:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh --ip 192.168.23.129
+```
+
+## Screenshot Retention
+
+Screenshots are kept as audit outputs in two places: the VM shared output
+directory and the host ToolHub `tools/WinDesktop/work/output` directory. They
+are not deleted by the bridge or by screenshot capture.
+
+Preview the retention plan:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --pretty
+```
+
+The default policy keeps screenshots from the last 14 days or the newest 200
+PNG files per root. Files whose names contain `keep-`, and any files under an
+`archive/` directory, are skipped. Apply the plan with:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --apply
+```
+
+To run this daily from the WSL user session:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/install-windesktop-retention-timer.sh
 ```
 
 ## Optional Token

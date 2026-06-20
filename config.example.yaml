@@ -61,3 +61,7 @@ backends:
     bridge_output_root: "/mnt/e/App/VMware/Directory/HermesVMShare/WinDesktopOutput"
     temp_root: "/home/shinku/data/service/tool/agent-tools-gateway/tools/WinDesktop/work/tmp"
     max_screenshot_bytes: 67108864
+    # Screenshot retention is handled by scripts/cleanup-windesktop-screenshots.sh,
+    # not by the API request path. Defaults: keep screenshots from the last 14 days
+    # or the newest 200 PNG files per output root; skip names containing keep- and
+    # any archive/ directory.

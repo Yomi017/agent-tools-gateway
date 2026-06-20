@@ -203,12 +203,54 @@ export TOOLHUB_WINDESKTOP_BASE_URL="http://192.168.23.128:18787"
 docker compose up -d --build toolhub-api toolhub-mcp
 ```
 
+For daily local use, prefer the helper script. It probes the VM bridge, writes
+the current host-only IP to the gitignored project `.env`, restarts only
+`toolhub-api` and `toolhub-mcp`, and verifies `windesktop.reachable=true`:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh
+```
+
+If DHCP changed and auto-detection misses the VM, pass the IP explicitly:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh --ip 192.168.23.129
+```
+
 Window titles are included by default; pass `include_titles=false` to redact them.
 Screenshots are first written by the VM to
 `\\vmware-host\Shared Folders\HermesVMShare\WinDesktopOutput`; ToolHub reads
 the corresponding host path
 `/mnt/e/App/VMware/Directory/HermesVMShare/WinDesktopOutput` and writes the
 final PNG under `tools/WinDesktop/work/output`.
+
+### WinDesktop Screenshot Retention
+
+WinDesktop screenshots are audit outputs, so the capture path does not delete
+them automatically. Use the retention helper to clean both the VM shared output
+root and the ToolHub output root with the same policy:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --pretty
+```
+
+The helper defaults to a dry-run. It keeps screenshots modified within the last
+14 days or the newest 200 PNG files in each root. Files whose names contain
+`keep-` and any file inside an `archive/` directory are never deleted. To apply
+the plan:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --apply
+```
+
+To install the optional daily user timer:
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/install-windesktop-retention-timer.sh
+```
+
+Override the policy with `WINDESKTOP_RETENTION_DAYS` and
+`WINDESKTOP_RETENTION_KEEP_COUNT`, or pass `--keep-days` / `--keep-count`.
 
 ## REST
 
@@ -335,14 +377,19 @@ mcp_servers:
     tools:
       include:
         - toolhub_health
+        - searxng_health
+        - searxng_search
         - list_conversion_targets
         - convert_file
-        - convert_batch
-        - docling_check_file
-        - docling_convert_file
-        - searxng_search
         - webcapture_check_url
         - webcapture_capture_url
+        - windesktop_health
+        - windesktop_list_windows
+        - windesktop_screenshot
+        - windesktop_focus_window
+        - windesktop_click
+        - windesktop_type
+        - windesktop_hotkey
       resources: false
       prompts: false
 ```
@@ -357,10 +404,14 @@ headers:
 Canonical namespaced MCP tools are also registered:
 
 ```text
+toolhub_health
 convertx_health
 convertx_list_targets
 convertx_convert_file
 convertx_convert_batch
+list_conversion_targets
+convert_file
+convert_batch
 docling_health
 docling_check_file
 docling_convert_file
@@ -369,6 +420,8 @@ searxng_search
 webcapture_health
 webcapture_check_url
 webcapture_capture_url
+check_webpage_capture
+capture_webpage
 windesktop_health
 windesktop_list_windows
 windesktop_screenshot

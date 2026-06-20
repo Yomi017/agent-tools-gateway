@@ -190,7 +190,41 @@ export TOOLHUB_WINDESKTOP_BASE_URL="http://192.168.23.128:18787"
 docker compose up -d --build toolhub-api toolhub-mcp
 ```
 
+日常本机使用时，优先用辅助脚本。它会探测 VM bridge，把当前 host-only IP 写入已被 git 忽略的项目 `.env`，只重启 `toolhub-api` 和 `toolhub-mcp`，并验证 `windesktop.reachable=true`：
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh
+```
+
+如果 DHCP 变了且自动探测没找到 VM，可以显式传 IP：
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/start-windesktop-toolhub.sh --ip 192.168.23.129
+```
+
 窗口标题默认会被 `windesktop_list_windows` 返回；如果要隐藏标题，显式传 `include_titles=false`。截图先由 VM 写入 `\\vmware-host\Shared Folders\HermesVMShare\WinDesktopOutput`，ToolHub 再从宿主侧 `/mnt/e/App/VMware/Directory/HermesVMShare/WinDesktopOutput` 取文件并写入 `tools/WinDesktop/work/output`，不会通过 HTTP 传原始图片字节。
+
+### WinDesktop 截图保留策略
+
+WinDesktop 截图默认作为审计输出保留，截图接口本身不会自动删除历史文件。需要清理时，使用保留策略 helper，它会同时处理 VM 共享输出目录和 ToolHub output 目录：
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --pretty
+```
+
+默认是 dry-run，只打印计划不删除。规则是每个目录保留最近 14 天内修改过的截图，或者最近 200 张 PNG；文件名包含 `keep-` 的截图，以及任意 `archive/` 目录里的文件永远跳过。确认计划后再执行：
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/cleanup-windesktop-screenshots.sh --apply
+```
+
+如果要安装每天自动清理的 user systemd timer：
+
+```bash
+/home/shinku/data/service/tool/agent-tools-gateway/scripts/install-windesktop-retention-timer.sh
+```
+
+可以用 `WINDESKTOP_RETENTION_DAYS` 和 `WINDESKTOP_RETENTION_KEEP_COUNT`，或命令行 `--keep-days` / `--keep-count` 调整策略。
 
 ## Docling 调试暴露
 
@@ -502,6 +536,18 @@ hermes mcp test toolhub
 hermes mcp list
 ```
 
+当前默认 Hermes 配置已经把常用 ToolHub 工具加入 allowlist，包括 SearXNG、WebCapture 和 WinDesktop。WinDesktop 相关工具是：
+
+```text
+windesktop_health
+windesktop_list_windows
+windesktop_screenshot
+windesktop_focus_window
+windesktop_click
+windesktop_type
+windesktop_hotkey
+```
+
 如果启用了 token，Hermes 配置里加：
 
 ```yaml
@@ -539,6 +585,13 @@ mcp_toolhub_webcapture_check_url
 mcp_toolhub_webcapture_capture_url
 mcp_toolhub_check_webpage_capture
 mcp_toolhub_capture_webpage
+mcp_toolhub_windesktop_health
+mcp_toolhub_windesktop_list_windows
+mcp_toolhub_windesktop_screenshot
+mcp_toolhub_windesktop_focus_window
+mcp_toolhub_windesktop_click
+mcp_toolhub_windesktop_type
+mcp_toolhub_windesktop_hotkey
 ```
 
 ## OpenClaw
